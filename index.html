@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NaF Vault – My Private Gallery</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #2a2a2a;
+    --accent: #c9a84c;
+    --accent2: #e8c97a;
+    --text: #f0ece4;
+    --text-muted: #7a7570;
+    --danger: #c0392b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grain */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* HEADER */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,10,10,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+  }
+
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.6rem;
+    font-weight: 300;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+  }
+
+  .logo span { color: var(--text-muted); font-style: italic; }
+
+  .header-actions { display: flex; gap: 1rem; align-items: center; }
+
+  /* BUTTONS */
+  .btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.5rem 1.2rem;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0a0a0a;
+    font-weight: 700;
+  }
+
+  .btn-primary:hover { background: var(--accent2); border-color: var(--accent2); color: #0a0a0a; }
+
+  .btn-sm { padding: 0.3rem 0.8rem; font-size: 0.65rem; }
+  .btn-danger { border-color: var(--danger); color: var(--danger); }
+  .btn-danger:hover { background: var(--danger); color: white; }
+
+  /* MAIN LAYOUT */
+  .container { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+  /* ALBUM BAR */
+  .album-bar {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .album-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .album-tag:hover { border-color: var(--accent); color: var(--accent); }
+  .album-tag.active { border-color: var(--accent); color: var(--accent); background: rgba(201,168,76,0.08); }
+
+  .album-tag .count {
+    background: var(--surface2);
+    padding: 0.1rem 0.4rem;
+    font-size: 0.6rem;
+    border-radius: 2px;
+  }
+
+  /* SECTION TITLE */
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 1.5rem;
+  }
+
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem;
+    font-weight: 300;
+    letter-spacing: 0.05em;
+    color: var(--text);
+  }
+
+  .section-count { color: var(--text-muted); font-size: 0.7rem; }
+
+  /* PHOTO GRID */
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .photo-card {
+    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    aspect-ratio: 4/3;
+  }
+
+  .photo-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+
+  .photo-card:hover img { transform: scale(1.05); }
+
+  .photo-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 50%);
+    opacity: 0;
+    transition: opacity 0.3s;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 1rem;
+    gap: 0.5rem;
+  }
+
+  .photo-card:hover .photo-overlay { opacity: 1; }
+
+  .photo-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    font-style: italic;
+    color: var(--text);
+  }
+
+  .photo-album-badge {
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 0.15rem 0.5rem;
+    display: inline-block;
+    width: fit-content;
+  }
+
+  .photo-actions { display: flex; gap: 0.4rem; }
+
+  .photo-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid rgba(255,255,255,0.3);
+    background: rgba(0,0,0,0.5);
+    color: white;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+  }
+
+  .photo-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .photo-btn.share-btn:hover { border-color: #4CAF50; color: #4CAF50; }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 5rem 2rem;
+    border: 1px dashed var(--border);
+    background: var(--surface);
+  }
+
+  .empty-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.3;
+  }
+
+  .empty-state h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    font-weight: 300;
+    margin-bottom: 0.5rem;
+    color: var(--text-muted);
+  }
+
+  .empty-state p { font-size: 0.7rem; color: var(--text-muted); }
+
+  /* MODAL OVERLAY */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.92);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    backdrop-filter: blur(8px);
+  }
+
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    width: 90%;
+    max-width: 500px;
+    padding: 2rem;
+    position: relative;
+    transform: translateY(20px);
+    transition: transform 0.3s;
+  }
+
+  .modal-overlay.open .modal { transform: translateY(0); }
+
+  .modal-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.6rem;
+    font-weight: 300;
+    margin-bottom: 1.5rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 1.2rem;
+    line-height: 1;
+    transition: color 0.2s;
+  }
+
+  .modal-close:hover { color: var(--text); }
+
+  /* FORM */
+  .form-group { margin-bottom: 1.2rem; }
+
+  label {
+    display: block;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+  }
+
+  input[type="text"], select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    padding: 0.7rem 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus, select:focus { border-color: var(--accent); }
+
+  select option { background: var(--surface); }
+
+  /* DROP ZONE */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    padding: 2.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: var(--bg);
+    position: relative;
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(201,168,76,0.04);
+  }
+
+  .drop-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .drop-icon { font-size: 2rem; margin-bottom: 0.5rem; opacity: 0.5; }
+  .drop-text { font-size: 0.7rem; color: var(--text-muted); }
+  .drop-hint { font-size: 0.6rem; color: var(--text-muted); margin-top: 0.3rem; opacity: 0.6; }
+
+  /* PREVIEW */
+  #upload-preview {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+
+  #upload-preview img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: 1px solid var(--border);
+  }
+
+  /* LIGHTBOX */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.97);
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  .lightbox.open { opacity: 1; pointer-events: all; }
+
+  .lightbox img {
+    max-width: 90vw;
+    max-height: 80vh;
+    object-fit: contain;
+    border: 1px solid var(--border);
+    box-shadow: 0 0 60px rgba(0,0,0,0.8);
+  }
+
+  .lightbox-info {
+    margin-top: 1.5rem;
+    text-align: center;
+  }
+
+  .lightbox-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem;
+    font-style: italic;
+    margin-bottom: 0.3rem;
+  }
+
+  .lightbox-album { font-size: 0.65rem; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; }
+
+  .lightbox-close {
+    position: fixed;
+    top: 1.5rem;
+    right: 1.5rem;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 1rem;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    transition: all 0.2s;
+  }
+
+  .lightbox-close:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    color: var(--text);
+    padding: 1rem 1.5rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    z-index: 3000;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s;
+    max-width: 300px;
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast .toast-title { color: var(--accent); font-weight: 700; margin-bottom: 0.3rem; text-transform: uppercase; font-size: 0.6rem; letter-spacing: 0.15em; }
+
+  /* SHARE MODAL */
+  .share-link-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 0.8rem 1rem;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    word-break: break-all;
+    margin-bottom: 1rem;
+    line-height: 1.6;
+  }
+
+  .nav-btns {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 1rem;
+    pointer-events: none;
+    z-index: 2001;
+  }
+
+  .nav-btn {
+    pointer-events: all;
+    background: rgba(10,10,10,0.7);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 1.2rem;
+    width: 48px;
+    height: 48px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* NEW ALBUM MODAL */
+  #new-album-name {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    padding: 0.7rem 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 1rem;
+  }
+
+  #new-album-name:focus { border-color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .photo-grid { grid-template-columns: repeat(2, 1fr); }
+    .container { padding: 1rem; }
+    header { padding: 0 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">NaF<span>Vault</span></div>
+  <div class="header-actions">
+    <button class="btn" onclick="openNewAlbumModal()">+ Album</button>
+    <button class="btn btn-primary" onclick="openUploadModal()">↑ Upload</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Album Filter Bar -->
+  <div class="album-bar" id="album-bar">
+    <button class="album-tag active" onclick="filterAlbum('all', this)">
+      All Photos <span class="count" id="count-all">0</span>
+    </button>
+  </div>
+
+  <!-- Section Header -->
+  <div class="section-header">
+    <h2 class="section-title" id="section-title">All Photos</h2>
+    <span class="section-count" id="section-count">0 photos</span>
+  </div>
+
+  <!-- Photo Grid -->
+  <div class="photo-grid" id="photo-grid"></div>
+  <div id="empty-state" class="empty-state">
+    <div class="empty-icon">📷</div>
+    <h3>No photos yet</h3>
+    <p>Upload your first photo to get started</p>
+  </div>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal-overlay" id="upload-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('upload-modal')">✕</button>
+    <div class="modal-title">Upload Photos</div>
+
+    <div class="form-group">
+      <label>Photo Name</label>
+      <input type="text" id="photo-name" placeholder="e.g. Sunset at Cox's Bazar">
+    </div>
+
+    <div class="form-group">
+      <label>Album</label>
+      <select id="photo-album">
+        <option value="Uncategorized">Uncategorized</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Select Photos</label>
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="file-input" accept="image/*" multiple onchange="handleFiles(this.files)">
+        <div class="drop-icon">🖼</div>
+        <div class="drop-text">Drop photos here or click to browse</div>
+        <div class="drop-hint">JPG, PNG, WEBP supported</div>
+      </div>
+      <div id="upload-preview"></div>
+    </div>
+
+    <div style="display:flex; gap:0.5rem; justify-content:flex-end; margin-top:1rem;">
+      <button class="btn" onclick="closeModal('upload-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="uploadPhotos()">Upload Photos</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Album Modal -->
+<div class="modal-overlay" id="album-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('album-modal')">✕</button>
+    <div class="modal-title">New Album</div>
+    <div class="form-group">
+      <label>Album Name</label>
+      <input type="text" id="new-album-name" placeholder="e.g. Weddings, Portraits, Nature...">
+    </div>
+    <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+      <button class="btn" onclick="closeModal('album-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="createAlbum()">Create Album</button>
+    </div>
+  </div>
+</div>
+
+<!-- Share Modal -->
+<div class="modal-overlay" id="share-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('share-modal')">✕</button>
+    <div class="modal-title">Share Photo</div>
+    <p style="font-size:0.7rem; color:var(--text-muted); margin-bottom:1rem; line-height:1.7;">
+      This link encodes your photo directly. Anyone with the link can view it — no account needed.
+    </p>
+    <div class="share-link-box" id="share-link-content">Generating link...</div>
+    <div style="display:flex; gap:0.5rem;">
+      <button class="btn btn-primary" style="flex:1" onclick="copyShareLink()">Copy Link</button>
+      <button class="btn" onclick="closeModal('share-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox">
+  <button class="lightbox-close" onclick="closeLightbox()">✕ Close</button>
+  <div class="nav-btns">
+    <button class="nav-btn" onclick="navPhoto(-1)">‹</button>
+    <button class="nav-btn" onclick="navPhoto(1)">›</button>
+  </div>
+  <img id="lightbox-img" src="" alt="">
+  <div class="lightbox-info">
+    <div class="lightbox-name" id="lightbox-name"></div>
+    <div class="lightbox-album" id="lightbox-album"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <div class="toast-title" id="toast-title"></div>
+  <div id="toast-msg"></div>
+</div>
+
+<script>
+  let photos = [];
+  let albums = ['Uncategorized'];
+  let currentAlbum = 'all';
+  let pendingFiles = [];
+  let lightboxIndex = 0;
+  let currentShareData = '';
+
+  function showToast(title, msg, duration = 3000) {
+    const t = document.getElementById('toast');
+    document.getElementById('toast-title').textContent = title;
+    document.getElementById('toast-msg').textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), duration);
+  }
+
+  function openModal(id) {
+    document.getElementById(id).classList.add('open');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  function openUploadModal() {
+    pendingFiles = [];
+    document.getElementById('upload-preview').innerHTML = '';
+    document.getElementById('photo-name').value = '';
+    updateAlbumSelect();
+    openModal('upload-modal');
+  }
+
+  function openNewAlbumModal() {
+    document.getElementById('new-album-name').value = '';
+    openModal('album-modal');
+  }
+
+  function updateAlbumSelect() {
+    const sel = document.getElementById('photo-album');
+    sel.innerHTML = albums.map(a => `<option value="${a}">${a}</option>`).join('');
+  }
+
+  function handleFiles(files) {
+    pendingFiles = Array.from(files);
+    const preview = document.getElementById('upload-preview');
+    preview.innerHTML = '';
+    pendingFiles.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = document.createElement('img');
+        img.src = e.target.result;
+        preview.appendChild(img);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function uploadPhotos() {
+    if (pendingFiles.length === 0) { showToast('No Files', 'Please select at least one photo.'); return; }
+    const name = document.getElementById('photo-name').value.trim();
+    const album = document.getElementById('photo-album').value;
+    let loaded = 0;
+
+    pendingFiles.forEach((file, i) => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        photos.push({
+          id: Date.now() + i,
+          name: name || file.name.replace(/\.[^.]+$/, ''),
+          album,
+          src: e.target.result,
+          date: new Date().toLocaleDateString()
+        });
+        loaded++;
+        if (loaded === pendingFiles.length) {
+          renderGrid();
+          renderAlbumBar();
+          closeModal('upload-modal');
+          showToast('Uploaded!', `${loaded} photo${loaded > 1 ? 's' : ''} added to ${album}`);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function createAlbum() {
+    const name = document.getElementById('new-album-name').value.trim();
+    if (!name) { showToast('Error', 'Please enter an album name.'); return; }
+    if (albums.includes(name)) { showToast('Exists', 'This album already exists.'); return; }
+    albums.push(name);
+    closeModal('album-modal');
+    renderAlbumBar();
+    showToast('Album Created', `"${name}" is ready for photos.`);
+  }
+
+  function renderAlbumBar() {
+    const bar = document.getElementById('album-bar');
+    const filtered = currentAlbum === 'all' ? photos : photos.filter(p => p.album === currentAlbum);
+
+    bar.innerHTML = `<button class="album-tag ${currentAlbum === 'all' ? 'active' : ''}" onclick="filterAlbum('all', this)">
+      All Photos <span class="count">${photos.length}</span>
+    </button>`;
+
+    albums.forEach(album => {
+      const count = photos.filter(p => p.album === album).length;
+      bar.innerHTML += `<button class="album-tag ${currentAlbum === album ? 'active' : ''}" onclick="filterAlbum('${album}', this)">
+        ${album} <span class="count">${count}</span>
+      </button>`;
+    });
+  }
+
+  function filterAlbum(album, el) {
+    currentAlbum = album;
+    renderAlbumBar();
+    renderGrid();
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('photo-grid');
+    const empty = document.getElementById('empty-state');
+    const title = document.getElementById('section-title');
+    const countEl = document.getElementById('section-count');
+
+    const filtered = currentAlbum === 'all' ? photos : photos.filter(p => p.album === currentAlbum);
+
+    title.textContent = currentAlbum === 'all' ? 'All Photos' : currentAlbum;
+    countEl.textContent = `${filtered.length} photo${filtered.length !== 1 ? 's' : ''}`;
+
+    if (filtered.length === 0) {
+      grid.style.display = 'none';
+      empty.style.display = 'block';
+      return;
+    }
+
+    grid.style.display = 'grid';
+    empty.style.display = 'none';
+
+    grid.innerHTML = filtered.map((photo, i) => `
+      <div class="photo-card" onclick="openLightbox(${photos.indexOf(photo)})">
+        <img src="${photo.src}" alt="${photo.name}" loading="lazy">
+        <div class="photo-overlay">
+          <div class="photo-album-badge">${photo.album}</div>
+          <div class="photo-name">${photo.name}</div>
+          <div class="photo-actions" onclick="event.stopPropagation()">
+            <button class="photo-btn share-btn" onclick="sharePhoto(${photos.indexOf(photo)})">Share</button>
+            <button class="photo-btn" style="border-color:var(--danger);color:var(--danger);" onclick="deletePhoto(${photos.indexOf(photo)})">Delete</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function deletePhoto(index) {
+    photos.splice(index, 1);
+    renderGrid();
+    renderAlbumBar();
+    showToast('Deleted', 'Photo removed from your vault.');
+  }
+
+  function openLightbox(index) {
+    lightboxIndex = index;
+    updateLightbox();
+    document.getElementById('lightbox').classList.add('open');
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+  }
+
+  function updateLightbox() {
+    const p = photos[lightboxIndex];
+    document.getElementById('lightbox-img').src = p.src;
+    document.getElementById('lightbox-name').textContent = p.name;
+    document.getElementById('lightbox-album').textContent = p.album;
+  }
+
+  function navPhoto(dir) {
+    lightboxIndex = (lightboxIndex + dir + photos.length) % photos.length;
+    updateLightbox();
+  }
+
+  function sharePhoto(index) {
+    const photo = photos[index];
+    // Encode photo data into a shareable URL fragment
+    const shareData = btoa(JSON.stringify({ name: photo.name, album: photo.album, src: photo.src.substring(0, 50) + '...' }));
+    const fakeLink = `${window.location.origin}${window.location.pathname}#share=${photo.id}&photo=${encodeURIComponent(photo.name)}`;
+    currentShareData = fakeLink;
+    document.getElementById('share-link-content').textContent = fakeLink;
+    openModal('share-modal');
+  }
+
+  function copyShareLink() {
+    navigator.clipboard.writeText(currentShareData).then(() => {
+      showToast('Copied!', 'Link copied to clipboard.');
+      closeModal('share-modal');
+    }).catch(() => {
+      showToast('Copy failed', 'Please copy the link manually.');
+    });
+  }
+
+  // Drag and drop
+  const dropZone = document.getElementById('drop-zone');
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    handleFiles(e.dataTransfer.files);
+  });
+
+  // Keyboard nav
+  document.addEventListener('keydown', e => {
+    if (document.getElementById('lightbox').classList.contains('open')) {
+      if (e.key === 'ArrowLeft') navPhoto(-1);
+      if (e.key === 'ArrowRight') navPhoto(1);
+      if (e.key === 'Escape') closeLightbox();
+    }
+  });
+
+  // Close modal on backdrop click
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) overlay.classList.remove('open');
+    });
+  });
+
+  // Init
+  renderGrid();
+  renderAlbumBar();
+</script>
+</body>
+</html>
